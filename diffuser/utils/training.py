@@ -53,6 +53,7 @@ class Trainer(object):
         n_reference=8,
         n_samples=2,
         bucket=None,
+        use_wandb=False,
     ):
         super().__init__()
         self.model = diffusion_model
@@ -84,6 +85,7 @@ class Trainer(object):
         self.bucket = bucket
         self.n_reference = n_reference
         self.n_samples = n_samples
+        self.use_wandb = use_wandb
 
         self.reset_parameters()
         self.step = 0
@@ -126,6 +128,18 @@ class Trainer(object):
             if self.step % self.log_freq == 0:
                 infos_str = ' | '.join([f'{key}: {val:8.4f}' for key, val in infos.items()])
                 print(f'{self.step}: {loss:8.4f} | {infos_str} | t: {timer():8.4f}')
+                
+                if self.use_wandb:
+                    import wandb
+                    log_dict = {
+                        'train/loss': loss.item(),
+                        'train/step': self.step,
+                        'train/time': timer(),
+                    }
+                    # Add all metrics from infos dict
+                    for key, val in infos.items():
+                        log_dict[f'train/{key}'] = val
+                    wandb.log(log_dict)
 
             if self.step == 0 and self.sample_freq:
                 self.render_reference(self.n_reference)

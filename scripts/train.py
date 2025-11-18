@@ -9,6 +9,7 @@ import pdb
 class Parser(utils.Parser):
     dataset: str = 'maze2d-large-v1'
     config: str = 'config.maze2d'
+    wandb: bool
 
 args = Parser().parse_args('diffusion')
 
@@ -87,6 +88,7 @@ trainer_config = utils.Config(
     bucket=args.bucket,
     n_reference=args.n_reference,
     n_samples=args.n_samples,
+    use_wandb=args.wandb,
 )
 
 #-----------------------------------------------------------------------------#
@@ -99,6 +101,12 @@ diffusion = diffusion_config(model)
 
 trainer = trainer_config(diffusion, dataset, renderer)
 
+if args.wandb:
+    print("using wandb")
+    import wandb
+    config_dict = {k: v for k, v in vars(args).items() 
+                   if not k.startswith('_') and k != 'config'}
+    wandb.init(project='diffuser', config=config_dict)
 
 #-----------------------------------------------------------------------------#
 #------------------------ test forward & backward pass -----------------------#
